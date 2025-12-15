@@ -1,0 +1,15 @@
+/Users/marcinlesiak/Projects/grupa9/grupa9/bin/Debug/net7.0/grupa9
+/Users/marcinlesiak/Projects/grupa9/grupa9/bin/Debug/net7.0/grupa9.deps.json
+/Users/marcinlesiak/Projects/grupa9/grupa9/bin/Debug/net7.0/grupa9.runtimeconfig.json
+/Users/marcinlesiak/Projects/grupa9/grupa9/bin/Debug/net7.0/grupa9.dll
+/Users/marcinlesiak/Projects/grupa9/grupa9/bin/Debug/net7.0/grupa9.pdb
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.csproj.AssemblyReference.cache
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.GeneratedMSBuildEditorConfig.editorconfig
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.AssemblyInfoInputs.cache
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.AssemblyInfo.cs
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.csproj.CoreCompileInputs.cache
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.dll
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/refint/grupa9.dll
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.pdb
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/grupa9.genruntimeconfig.cache
+/Users/marcinlesiak/Projects/grupa9/grupa9/obj/Debug/net7.0/ref/grupa9.dll
