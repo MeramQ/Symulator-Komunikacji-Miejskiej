@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace KomunikacjaMiejskaSim
+namespace komunikacja
 {
     class Pasazer
     {
@@ -30,6 +30,11 @@ namespace KomunikacjaMiejskaSim
             Przystanki = przystanki;
             CzasMiedzyPrzystankami = czas;
         }
+
+        public void DodajPrzystanek(Przystanek p)
+        {
+            Przystanki.Add(p);
+        }
     }
 
     class Pojazd
@@ -38,16 +43,15 @@ namespace KomunikacjaMiejskaSim
         public Linia Linia { get; }
         public int AktualnyPrzystanekIndex { get; private set; }
         public int MinutyDoNastepnego { get; private set; }
-        public bool KierunekDoPrzodu { get; private set; } = true;
+        public bool KierunekDoPrzodu { get; private set; }
         public List<Pasazer> Pasazerowie { get; } = new();
         public int Pojemnosc { get; } = 20;
-        public int PrzewiezieniPasazerowie { get; private set; } = 0;
 
-        public Pojazd(string id, Linia linia, bool startKierunekDoPrzodu, int startIndex)
+        public Pojazd(string id, Linia linia, bool kierunek, int startIndex)
         {
             Id = id;
             Linia = linia;
-            KierunekDoPrzodu = startKierunekDoPrzodu;
+            KierunekDoPrzodu = kierunek;
             AktualnyPrzystanekIndex = startIndex;
             MinutyDoNastepnego = linia.CzasMiedzyPrzystankami;
         }
@@ -89,35 +93,26 @@ namespace KomunikacjaMiejskaSim
 
         private void ObsluzPrzystanek()
         {
-            Przystanek przystanek = Linia.Przystanki[AktualnyPrzystanekIndex];
+            Przystanek pr = Linia.Przystanki[AktualnyPrzystanekIndex];
 
-            bool koniecLinii = AktualnyPrzystanekIndex == 0 || AktualnyPrzystanekIndex == Linia.Przystanki.Count - 1;
+            bool koniec = AktualnyPrzystanekIndex == 0 ||
+                          AktualnyPrzystanekIndex == Linia.Przystanki.Count - 1;
 
-            int wysiadajacy = 0;
-            if (koniecLinii)
-            {
-                wysiadajacy = Pasazerowie.Count;
+            if (koniec)
                 Pasazerowie.Clear();
-            }
             else
+                Pasazerowie.RemoveAll(p => p.Cel == pr);
+
+            if (koniec) return;
+
+            while (Pasazerowie.Count < Pojemnosc && pr.Czekajacy.Count > 0)
             {
-                wysiadajacy = Pasazerowie.RemoveAll(p => p.Cel == przystanek);
-            }
+                Pasazer pas = pr.Czekajacy.Peek();
+                int idx = Linia.Przystanki.IndexOf(pas.Cel);
 
-            PrzewiezieniPasazerowie += wysiadajacy;
-
-            if (koniecLinii) return;
-
-            while (Pasazerowie.Count < Pojemnosc && przystanek.Czekajacy.Count > 0)
-            {
-                Pasazer pas = przystanek.Czekajacy.Peek();
-                int idxCel = Linia.Przystanki.IndexOf(pas.Cel);
-
-                if ((KierunekDoPrzodu && idxCel > AktualnyPrzystanekIndex) ||
-                    (!KierunekDoPrzodu && idxCel < AktualnyPrzystanekIndex))
-                {
-                    Pasazerowie.Add(przystanek.Czekajacy.Dequeue());
-                }
+                if ((KierunekDoPrzodu && idx > AktualnyPrzystanekIndex) ||
+                    (!KierunekDoPrzodu && idx < AktualnyPrzystanekIndex))
+                    Pasazerowie.Add(pr.Czekajacy.Dequeue());
                 else
                     break;
             }
@@ -125,60 +120,82 @@ namespace KomunikacjaMiejskaSim
 
         public string Status()
         {
-            Przystanek przystanek = Linia.Przystanki[AktualnyPrzystanekIndex];
-            int nastepnyIndex = KierunekDoPrzodu ? AktualnyPrzystanekIndex + 1 : AktualnyPrzystanekIndex - 1;
-            string nastepny = (nastepnyIndex >= 0 && nastepnyIndex < Linia.Przystanki.Count) ? Linia.Przystanki[nastepnyIndex].Nazwa : "-";
-
-            return $"[{Id}] Linia {Linia.Numer} | {przystanek.Nazwa} -> {nastepny} | pasażerów: {Pasazerowie.Count}/{Pojemnosc} | przewieziono: {PrzewiezieniPasazerowie} | {(KierunekDoPrzodu ? "→" : "←")} | {MinutyDoNastepnego} min";
+            Przystanek pr = Linia.Przystanki[AktualnyPrzystanekIndex];
+            return $"[{Id}] Linia {Linia.Numer} | {pr.Nazwa} | " +
+                   $"{Pasazerowie.Count}/{Pojemnosc} | {(KierunekDoPrzodu ? "→" : "←")} | {MinutyDoNastepnego} min";
         }
     }
 
     class Symulator
     {
         public int Czas { get; private set; }
-        public int CalkowiciPrzewiezieniPasazerowie { get; private set; } = 0;
         private readonly List<Pojazd> pojazdy = new();
         private readonly Random rand = new();
 
+        public List<Linia> Linie { get; } = new();
+        public List<Przystanek> WszystkiePrzystanki { get; } = new();
+
+        public void DodajLinie(Linia l) => Linie.Add(l);
         public void DodajPojazd(Pojazd p) => pojazdy.Add(p);
 
         public void Tick()
         {
             Czas++;
             LosujPasazerow();
-            foreach (Pojazd p in pojazdy)
-                p.Tick();
+            foreach (var p in pojazdy) p.Tick();
         }
 
         private void LosujPasazerow()
         {
-            HashSet<Przystanek> przystanki = new HashSet<Przystanek>();
-            foreach (Pojazd p in pojazdy)
-                foreach (Przystanek pr in p.Linia.Przystanki)
-                    przystanki.Add(pr);
+            foreach (var pr in WszystkiePrzystanki)
+                if (rand.NextDouble() < 0.4 && WszystkiePrzystanki.Count > 1)
+                    pr.Czekajacy.Enqueue(
+                        new Pasazer(WszystkiePrzystanki.Where(x => x != pr).OrderBy(x => rand.Next()).First())
+                    );
+        }
 
-            foreach (Przystanek pr in przystanki)
+        public void DodajNowaLinie()
+        {
+            Console.Clear();
+            Console.WriteLine("=== Dodawanie nowej linii ===\n");
+
+            Console.Write("Numer linii: ");
+            string numer = Console.ReadLine();
+
+            Console.Write("Czas między przystankami (min): ");
+            if (!int.TryParse(Console.ReadLine(), out int czas)) return;
+
+            List<Przystanek> przystanki = new();
+
+            while (true)
             {
-                if (rand.NextDouble() < 0.4)
-                {
-                    List<Przystanek> cele = przystanki.Where(x => x != pr).ToList();
-                    if (cele.Count > 0)
-                        pr.Czekajacy.Enqueue(new Pasazer(cele[rand.Next(cele.Count)]));
-                }
+                Console.Write("Nazwa przystanku (ENTER = koniec): ");
+                string nazwa = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(nazwa)) break;
+
+                Przystanek p = new Przystanek(nazwa);
+                przystanki.Add(p);
+                WszystkiePrzystanki.Add(p);
             }
+
+            if (przystanki.Count < 2) return;
+
+            Linia linia = new Linia(numer, przystanki, czas);
+            DodajLinie(linia);
+
+            DodajPojazd(new Pojazd($"L{numer}-1", linia, true, 0));
+            DodajPojazd(new Pojazd($"L{numer}-2", linia, false, linia.Przystanki.Count - 1));
+
+            Console.WriteLine("\nLinia dodana!");
+            Console.ReadKey();
         }
 
         public void WyswietlStan()
         {
             Console.Clear();
-            Console.WriteLine($"Czas symulacji: {Czas} min\n");
-            foreach (Pojazd p in pojazdy)
-            {
+            Console.WriteLine($"Czas: {Czas} min\n");
+            foreach (var p in pojazdy)
                 Console.WriteLine(p.Status());
-                CalkowiciPrzewiezieniPasazerowie += p.PrzewiezieniPasazerowie;
-            }
-            Console.WriteLine($"Wszyscy przewiezieni pasażerowie: {CalkowiciPrzewiezieniPasazerowie}");
-          
         }
     }
 
@@ -186,40 +203,22 @@ namespace KomunikacjaMiejskaSim
     {
         static void Main()
         {
-            Przystanek p1 = new Przystanek("Dworzec Główny");
-            Przystanek p2 = new Przystanek("Stare Miasto");
-            Przystanek p3 = new Przystanek("Centrum");
-            Przystanek p4 = new Przystanek("Szpital");
-            Przystanek p5 = new Przystanek("Uniwersytet");
-            Przystanek p6 = new Przystanek("Galeria");
-            Przystanek p7 = new Przystanek("Osiedle Północ");
-            Przystanek p8 = new Przystanek("Osiedle Południe");
-            Przystanek p9 = new Przystanek("Park Miejski");
+            Symulator sim = new();
 
-            Linia linia1 = new Linia("1", new List<Przystanek> { p1, p2, p3, p4, p7 }, 3);
-            Linia linia2 = new Linia("2", new List<Przystanek> { p8, p3, p6, p5 }, 4);
-            Linia linia3 = new Linia("3", new List<Przystanek> { p1, p9, p3, p6 }, 2);
+            sim.DodajNowaLinie();
 
-            Symulator sim = new Symulator();
-
-            sim.DodajPojazd(new Pojazd("A1", linia1, true, 0));
-            sim.DodajPojazd(new Pojazd("A2", linia1, false, linia1.Przystanki.Count - 1));
-            sim.DodajPojazd(new Pojazd("B1", linia2, true, 0));
-            sim.DodajPojazd(new Pojazd("B2", linia2, false, linia2.Przystanki.Count - 1));
-            sim.DodajPojazd(new Pojazd("C1", linia3, true, 0));
-            sim.DodajPojazd(new Pojazd("C2", linia3, false, linia3.Przystanki.Count - 1));
-
-            Console.WriteLine("Konsolowy symulator komunikacji miejskiej");
-            Console.WriteLine("ENTER – kolejna minuta | Q – wyjście");
+            Console.WriteLine("\nENTER – minuta | L – nowa linia | Q – wyjście");
 
             while (true)
             {
                 sim.WyswietlStan();
-                ConsoleKeyInfo key = Console.ReadKey(true);
+                var key = Console.ReadKey(true);
+
                 if (key.Key == ConsoleKey.Q) break;
-                if (key.Key == ConsoleKey.Enter)
-                    sim.Tick();
+                if (key.Key == ConsoleKey.Enter) sim.Tick();
+                if (key.Key == ConsoleKey.L) sim.DodajNowaLinie();
             }
         }
     }
 }
+
