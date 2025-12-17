@@ -121,8 +121,13 @@ namespace komunikacja
         public string Status()
         {
             Przystanek pr = Linia.Przystanki[AktualnyPrzystanekIndex];
-            return $"[{Id}] Linia {Linia.Numer} | {pr.Nazwa} | " +
-                   $"{Pasazerowie.Count}/{Pojemnosc} | {(KierunekDoPrzodu ? "→" : "←")} | {MinutyDoNastepnego} min";
+            return
+                $"[{Id,3}] " +
+                $"Linia {Linia.Numer,-4} | " +
+                $"{pr.Nazwa,-20} | " +
+                $"{Pasazerowie.Count,3}/{Pojemnosc,-3} | " +
+                $"{(KierunekDoPrzodu ? "→" : "←"),1} | " +
+                $"{MinutyDoNastepnego,3} min";
         }
     }
 
@@ -183,8 +188,8 @@ namespace komunikacja
             Linia linia = new Linia(numer, przystanki, czas);
             DodajLinie(linia);
 
-            DodajPojazd(new Pojazd($"L{numer}-1", linia, true, 0));
-            DodajPojazd(new Pojazd($"L{numer}-2", linia, false, linia.Przystanki.Count - 1));
+            DodajPojazd(new Pojazd($"{numer}-1", linia, true, 0));
+            DodajPojazd(new Pojazd($"{numer}-2", linia, false, linia.Przystanki.Count - 1));
 
             Console.WriteLine("\nLinia dodana!");
             Console.ReadKey();
@@ -193,6 +198,7 @@ namespace komunikacja
         public void WyswietlStan()
         {
             Console.Clear();
+            Console.WriteLine("\nENTER – minuta | L – nowa linia | Q – wyjście");
             Console.WriteLine($"Czas: {Czas} min\n");
             foreach (var p in pojazdy)
                 Console.WriteLine(p.Status());
@@ -206,8 +212,6 @@ namespace komunikacja
             Symulator sim = new();
 
             sim.DodajNowaLinie();
-
-            Console.WriteLine("\nENTER – minuta | L – nowa linia | Q – wyjście");
 
             while (true)
             {
